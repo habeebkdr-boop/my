@@ -4,7 +4,7 @@
 // ever showing stale transaction data while still letting the app open
 // instantly offline.
 
-var CACHE_NAME = "cashflow-shell-v1";
+var CACHE_NAME = "cashflow-shell-v2";
 var SHELL_FILES = ["./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", function (event) {
