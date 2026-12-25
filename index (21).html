@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Cash Flow Tracker</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1E3F35">
+<link rel="apple-touch-icon" href="icon-apple-touch.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cash Flow">
+<link rel="icon" href="icon-192.png">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap');
+  :root {
+    --paper:#F5F0E1; --paperLine:#E2D8BE; --card:#FFFDF7; --ink:#20261F; --inkSoft:#6B6A54;
+    --green:#2F5D4E; --greenDeep:#1E3F35; --red:#A63D34; --brass:#B8862E; --slate:#3D5A73;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; padding:0; background:var(--paper); color:var(--ink); font-family:'Inter',sans-serif; height:100%; }
+  .display { font-family:'Fraunces',serif; }
+  .mono { font-family:'JetBrains Mono',monospace; font-variant-numeric: tabular-nums; }
+
+  #app { display:flex; flex-direction:column; height:100vh; max-width:520px; margin:0 auto; background:var(--paper); }
+
+  .topbar { background:var(--greenDeep); color:#fff; display:flex; align-items:center; padding:14px 12px; gap:10px; flex-shrink:0; }
+  .topbar button.icon-btn { background:none; border:none; color:#fff; font-size:20px; cursor:pointer; padding:4px 8px; }
+  .topbar .title { flex:1; text-align:center; font-size:18px; font-weight:600; }
+
+  .who-switch { display:flex; background:var(--paperLine); flex-shrink:0; }
+  .who-switch button { flex:1; border:none; background:transparent; padding:9px; font-size:13px; font-weight:600; color:var(--inkSoft); cursor:pointer; }
+  .who-switch button.active { background:var(--card); color:var(--greenDeep); }
+
+  .content { flex:1; overflow-y:auto; padding:16px; padding-bottom:8px; }
+
+  .navbar { background:var(--greenDeep); display:flex; align-items:center; justify-content:space-around; padding:8px 4px 10px; flex-shrink:0; position:relative; }
+  .navbar .nav-item { background:none; border:none; color:#B9C4BC; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:11px; cursor:pointer; flex:1; padding:4px; }
+  .navbar .nav-item.active { color:#fff; }
+  .navbar .nav-item svg { width:20px; height:20px; }
+  .navbar .fab { width:52px; height:52px; border-radius:50%; background:var(--brass); border:4px solid var(--paper); display:flex; align-items:center; justify-content:center; color:#fff; font-size:26px; cursor:pointer; margin-top:-30px; flex-shrink:0; }
+
+  .type-pills { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+  .pill { border-radius:999px; padding:12px 18px; font-size:14px; font-weight:600; cursor:pointer; background:var(--card); color:var(--ink); border:1px solid var(--paperLine); }
+  .pill.active { color:#fff; border-color:transparent; }
+
+  .field { margin-bottom:16px; }
+  .field label { font-size:12px; color:var(--inkSoft); display:block; margin-bottom:6px; }
+  .field input, .field select { width:100%; border:1px solid var(--paperLine); background:var(--card); border-radius:10px; padding:12px; font-size:15px; font-family:inherit; color:var(--ink); }
+  .amount-box { border:1px solid var(--paperLine); background:var(--card); border-radius:12px; padding:12px 14px; margin-bottom:16px; }
+  .amount-box label { font-size:12px; color:var(--inkSoft); display:block; margin-bottom:4px; }
+  .amount-box input { border:none; background:transparent; font-size:32px; font-weight:700; width:100%; padding:0; font-family:'JetBrains Mono',monospace; color:var(--ink); }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .hint { font-size:12px; color:var(--inkSoft); margin:-10px 0 16px; }
+  .submit-btn { width:100%; background:var(--greenDeep); color:#fff; border:none; border-radius:12px; padding:16px; font-size:16px; font-weight:600; cursor:pointer; }
+  .submit-btn:disabled { opacity:.6; }
+
+  .stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+  .stat-card { background:var(--card); border:1px solid var(--paperLine); border-radius:16px; padding:14px; }
+  .stat-card .lbl { font-size:11px; text-transform:uppercase; color:var(--inkSoft); margin-bottom:4px; }
+  .stat-card .val { font-family:'JetBrains Mono',monospace; font-size:19px; font-weight:600; }
+  .stat-card.tap, .card.tap { cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .stat-card.tap:active, .card.tap:active { transform:scale(.97); }
+  .section-title { font-family:'Fraunces',serif; font-size:16px; color:var(--greenDeep); margin:20px 0 10px; }
+  .card { background:var(--card); border:1px solid var(--paperLine); border-radius:16px; padding:14px; }
+  .breakdown-row { display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px solid var(--paperLine); font-size:13px; }
+  .breakdown-row:last-child { border-bottom:none; }
+  .badge { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
+
+  .entry { display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--paperLine); border-radius:12px; padding:10px 12px; margin-bottom:8px; }
+  .entry .desc { flex:1; min-width:0; }
+  .entry .desc .t { font-size:14px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .entry .desc .m { font-size:11px; color:var(--inkSoft); font-family:'JetBrains Mono',monospace; }
+  .entry .amt { text-align:right; font-family:'JetBrains Mono',monospace; font-size:14px; font-weight:600; white-space:nowrap; }
+  .entry .amt .bal { font-size:11px; font-weight:400; color:var(--inkSoft); }
+  .entry .del { background:none; border:none; color:var(--red); opacity:.4; cursor:pointer; font-size:16px; padding:2px 6px; }
+  .empty { text-align:center; padding:24px 0; color:var(--inkSoft); font-size:14px; }
+
+  .toast { position:fixed; bottom:90px; left:50%; transform:translateX(-50%); background:var(--greenDeep); color:#fff; padding:10px 18px; border-radius:999px; font-size:13px; opacity:0; transition:opacity .3s; pointer-events:none; z-index:50; }
+  .toast.show { opacity:1; }
+  .spinner { width:16px; height:16px; border:2px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite; display:inline-block; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .loading-screen { display:flex; align-items:center; justify-content:center; height:100vh; flex-direction:column; gap:12px; }
+  .loading-screen .spinner { border:3px solid rgba(47,93,78,.2); border-top-color:var(--green); width:28px; height:28px; }
+  .setup-warning { max-width:400px; margin:60px auto; padding:20px; background:var(--card); border:1px solid var(--paperLine); border-radius:12px; text-align:center; font-size:14px; }
+  .setup-warning code { background:var(--paperLine); padding:2px 6px; border-radius:4px; font-size:12px; }
+</style>
+</head>
+<body>
+
+<div id="pinScreen" class="loading-screen" style="flex-direction:column;gap:16px;">
+  <div style="font-family:'Fraunces',serif;font-size:22px;color:var(--greenDeep);">Cash Flow Tracker</div>
+  <input type="password" inputmode="numeric" id="pinInput" placeholder="Enter PIN" maxlength="6"
+    style="text-align:center;font-size:22px;letter-spacing:6px;width:180px;padding:12px;border:1px solid var(--paperLine);border-radius:10px;background:var(--card);">
+  <button id="pinSubmit" class="submit-btn" style="width:180px;padding:12px;">Unlock</button>
+  <div id="pinError" style="color:var(--red);font-size:13px;height:16px;"></div>
+</div>
+
+<div id="loading" class="loading-screen" style="display:none;"><div class="spinner"></div></div>
+
+<div id="app" style="display:none;">
+  <div class="topbar">
+    <button class="icon-btn" id="backBtn" style="visibility:hidden;">&#8592;</button>
+    <div class="title" id="topTitle">Dashboard</div>
+    <button class="icon-btn" id="refreshBtn">&#8635;</button>
+  </div>
+
+  <div class="who-switch">
+    <button id="whoMineBtn" class="active">My Cash Flow</button>
+    <button id="whoWifeBtn">Wife's Cash Flow</button>
+  </div>
+
+  <div class="content" id="content"></div>
+
+  <div class="navbar">
+    <button class="nav-item active" data-view="dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+      Dashboard
+    </button>
+    <button class="nav-item" data-view="ledger">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M4 9h16"/><path d="M4 15h16"/></svg>
+      Ledger
+    </button>
+    <div class="fab" id="fabAdd">+</div>
+    <button class="nav-item" data-view="reports">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-6 4 3 5-8"/></svg>
+      Reports
+    </button>
+    <button class="nav-item" data-view="more">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>
+      More
+    </button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   PASTE YOUR TWO APPS SCRIPT DEPLOYMENT URLS HERE (each ends in /exec)
+   Each is a separate copy of this sheet + its own separate deployment —
+   deploy the SAME Code.gs on each sheet, just get two different URLs.
+   ===================================================================== */
+var API_URLS = {
+  mine: "https://script.google.com/macros/s/AKfycbyVEq4O2QISrdXZdN-n2gKdxjcyzPA8Mb5hokOZi9J4RsD5HKirpRUBe_qZx2OnAg-H/exec",
+  wife: "https://script.google.com/macros/s/AKfycbwETXeizDlRl8EbDKLEknomcaM-_c-hOcJll-U3MVjekd9yHhm1lvDGzQ90uZ81dEly/exec"
+};
+
+/* Display label only — each person's sheet is a fully separate tracker,
+   so there's no conversion between them, just what's shown on screen. */
+var CURRENCY_LABELS = {
+  mine: "AED",
+  wife: "Rs"
+};
+
+var STATE = { formData:null, dashboard:null, selectedType:"Expense", view:"dashboard", prevView:"dashboard",
+  ledgerFilter:"All", ledgerNotesFilter:null, pin: (sessionStorage.getItem("cf_pin") || ""),
+  who: (localStorage.getItem("cf_who") || "mine") };
+var NEG_TYPES = [];
+
+var TYPE_COLORS = {
+  Income:"#2F5D4E", Expense:"#A63D34", Transfer:"#3D5A73", Lend:"#3D5A73",
+  Debt:"#B8862E", Payment:"#A63D34", Returned:"#2F5D4E", Savings:"#B8862E"
+};
+
+function fmt(n) {
+  n = Number(n) || 0;
+  var label = CURRENCY_LABELS[STATE.who] || "AED";
+  return (n < 0 ? ("-" + label + " ") : (label + " ")) + Math.round(Math.abs(n)).toLocaleString();
+}
+function todayISO(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function nowHM(){ var d=new Date(); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+function showToast(msg){ var t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(function(){t.classList.remove("show");},2200); }
+
+/* ---------- API layer (fetch instead of google.script.run) ---------- */
+function apiGet(action) {
+  return fetch(API_URLS[STATE.who] + "?action=" + encodeURIComponent(action) + "&pin=" + encodeURIComponent(STATE.pin))
+    .then(function(r){ return r.json(); })
+    .then(function(data){ if (data.error) throw new Error(data.error); return data; });
+}
+function apiPost(action, extra) {
+  var body = Object.assign({ action: action, pin: STATE.pin }, extra || {});
+  return fetch(API_URLS[STATE.who], {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" }, // avoids CORS preflight on Apps Script
+    body: JSON.stringify(body)
+  })
+    .then(function(r){ return r.json(); })
+    .then(function(data){ if (data.error) throw new Error(data.error); return data; });
+}
+
+/* ---------- PIN gate ---------- */
+function tryUnlock(pin) {
+  STATE.pin = pin;
+  var err = document.getElementById("pinError");
+  var submitBtn = document.getElementById("pinSubmit");
+  err.textContent = "";
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = '<span class="spinner"></span>';
+  apiGet("getFormData")
+    .then(function(){
+      sessionStorage.setItem("cf_pin", pin);
+      document.getElementById("pinScreen").style.display = "none";
+      document.getElementById("loading").style.display = "flex";
+      init();
+    })
+    .catch(function(e){
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Unlock";
+      err.textContent = "Wrong PIN — try again.";
+      STATE.pin = "";
+      sessionStorage.removeItem("cf_pin");
+    });
+}
+document.getElementById("pinSubmit").onclick = function(){
+  var val = document.getElementById("pinInput").value.trim();
+  if (val) tryUnlock(val);
+};
+document.getElementById("pinInput").addEventListener("keydown", function(ev){
+  if (ev.key === "Enter") document.getElementById("pinSubmit").click();
+});
+
+if (STATE.pin) {
+  // Already unlocked earlier this session — skip straight to loading, but
+  // still verify the stored PIN is actually valid before trusting it.
+  document.getElementById("pinScreen").style.display = "none";
+  document.getElementById("loading").style.display = "flex";
+  init();
+} else {
+  document.getElementById("pinInput").focus();
+}
+
+/* ---------- PWA service worker ---------- */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function(){
+    navigator.serviceWorker.register("sw.js").catch(function(){});
+  });
+}
+
+/* ---------- init ---------- */
+function init() {
+  var url = API_URLS[STATE.who];
+  if (!url || url.indexOf("PASTE_") === 0) {
+    document.getElementById("loading").innerHTML =
+      '<div class="setup-warning">Set <code>API_URLS.' + STATE.who + '</code> at the top of the script to that sheet\'s deployed Apps Script URL (ends in <code>/exec</code>), then reload.</div>';
+    return;
+  }
+  Promise.all([apiGet("getFormData"), apiGet("getDashboardData")])
+    .then(function(results){
+      STATE.formData = results[0];
+      NEG_TYPES = results[0].negativeTypes;
+      STATE.dashboard = results[1];
+      document.getElementById("loading").style.display = "none";
+      document.getElementById("app").style.display = "flex";
+      goView("dashboard");
+    })
+    .catch(function(err){
+      if (String(err.message).indexOf("Invalid PIN") !== -1) {
+        // stored PIN turned out to be stale/wrong — bounce back to PIN screen
+        sessionStorage.removeItem("cf_pin");
+        STATE.pin = "";
+        document.getElementById("loading").style.display = "none";
+        document.getElementById("pinScreen").style.display = "flex";
+        document.getElementById("pinError").textContent = "Session expired — enter PIN again.";
+        return;
+      }
+      document.getElementById("loading").innerHTML =
+        '<div class="setup-warning">Could not load: ' + err.message + '<br><br>Check the Apps Script deployment is set to "Anyone" access and the URL is correct.</div>';
+    });
+}
+
+document.getElementById("refreshBtn").onclick = function(){
+  apiGet("getDashboardData").then(function(dash){
+    STATE.dashboard = dash;
+    render();
+    showToast("Refreshed");
+  }).catch(function(err){ showToast("Error: " + err.message); });
+};
+document.getElementById("backBtn").onclick = function(){ goView(STATE.view === "detail" ? "dashboard" : STATE.prevView); };
+document.getElementById("fabAdd").onclick = function(){ goView("add"); };
+document.querySelectorAll(".nav-item").forEach(function(btn){
+  btn.onclick = function(){ goView(btn.getAttribute("data-view")); };
+});
+document.getElementById("whoMineBtn").onclick = function(){ switchWho("mine"); };
+document.getElementById("whoWifeBtn").onclick = function(){ switchWho("wife"); };
+updateWhoButtons();
+
+function updateWhoButtons() {
+  document.getElementById("whoMineBtn").classList.toggle("active", STATE.who === "mine");
+  document.getElementById("whoWifeBtn").classList.toggle("active", STATE.who === "wife");
+}
+
+function switchWho(who) {
+  if (who === STATE.who) return;
+  STATE.who = who;
+  localStorage.setItem("cf_who", who);
+  updateWhoButtons();
+  var url = API_URLS[who];
+  if (!url || url.indexOf("PASTE_") === 0) {
+    document.getElementById("loading").style.display = "flex";
+    document.getElementById("app").style.display = "none";
+    document.getElementById("loading").innerHTML =
+      '<div class="setup-warning">Set <code>API_URLS.' + who + '</code> at the top of the script, then reload.</div>';
+    return;
+  }
+  document.getElementById("loading").style.display = "flex";
+  document.getElementById("loading").innerHTML = '<div class="spinner"></div>';
+  document.getElementById("app").style.display = "none";
+  Promise.all([apiGet("getFormData"), apiGet("getDashboardData")])
+    .then(function(results){
+      STATE.formData = results[0];
+      NEG_TYPES = results[0].negativeTypes;
+      STATE.dashboard = results[1];
+      document.getElementById("loading").style.display = "none";
+      document.getElementById("app").style.display = "flex";
+      goView("dashboard");
+    })
+    .catch(function(err){
+      document.getElementById("loading").innerHTML =
+        '<div class="setup-warning">Could not load ' + who + '\'s sheet: ' + err.message + '</div>';
+    });
+}
+
+function goView(v) {
+  if (v !== "add" && v !== "detail") STATE.prevView = v;
+  STATE.view = v;
+  document.getElementById("backBtn").style.visibility = (v === "add" || v === "detail") ? "visible" : "hidden";
+  document.getElementById("content").scrollTop = 0;
+  document.querySelectorAll(".nav-item").forEach(function(b){
+    b.classList.toggle("active", b.getAttribute("data-view") === v);
+  });
+  var titles = { dashboard:"Dashboard", ledger:"Ledger", reports:"Reports", more:"More", add:"Add Transaction" };
+  document.getElementById("topTitle").textContent = v === "detail" ? CARD_VIEWS[STATE.card].title : titles[v];
+  render();
+}
+
+function render() {
+  var c = document.getElementById("content");
+  if (STATE.view === "dashboard") c.innerHTML = renderDashboard();
+  else if (STATE.view === "detail") { c.innerHTML = renderDetail(); loadDetail(); }
+  else if (STATE.view === "ledger") { c.innerHTML = renderLedger(); loadLedgerData(STATE.ledgerFilter || "All"); }
+  else if (STATE.view === "reports") { c.innerHTML = renderReports(); loadOutstandingByPerson(); }
+  else if (STATE.view === "more") c.innerHTML = renderMore();
+  else if (STATE.view === "add") { c.innerHTML = renderAdd(); wireAddForm(); }
+  if (STATE.view === "more") wireMoreForm();
+}
+
+function renderDashboard() {
+  var d = STATE.dashboard;
+  return '<div class="stat-grid">' +
+    statCard("Current Balance", fmt(d.balance), "var(--greenDeep)", "balance") +
+    statCard("This Month Income", fmt(d.monthStats.income), "var(--green)", "income") +
+    statCard("This Month Expense", fmt(Math.abs(d.monthStats.expense)), "var(--red)", "expense") +
+    statCard("Net This Month", fmt(d.monthStats.net), "var(--ink)", "net") +
+  '</div>' +
+  '<div class="stat-grid">' +
+    statCard("Debt Outstanding", fmt(d.debtOutstanding), "var(--brass)", "debt") +
+    statCard("Owed To You", fmt(d.lendOutstanding), "var(--slate)", "lend") +
+  '</div>' +
+  '<div class="card tap" onclick="openCard(\'savings\')">' +
+    '<div class="stat-card .lbl" style="font-size:11px;text-transform:uppercase;color:var(--inkSoft);margin-bottom:4px;">Total Savings</div>' +
+    '<div class="val mono" style="color:var(--brass);font-size:19px;font-weight:600;">' + fmt(d.savingsTotal) + '</div>' +
+  '</div>' +
+  '<div class="section-title">Recent</div>' +
+  entriesHtml(d.recent.slice(0,6));
+}
+function statCard(label, val, color, key) {
+  var tap = key ? ' tap" onclick="openCard(\'' + key + '\')' : '';
+  return '<div class="stat-card' + tap + '"><div class="lbl">'+label+'</div><div class="val" style="color:'+color+'">'+val+'</div></div>';
+}
+
+/* ---------- dashboard card details ---------- */
+var CARD_VIEWS = {
+  balance: { title:"Current Balance" },
+  income:  { title:"This Month Income",  type:"Income",  month:true },
+  expense: { title:"This Month Expense", type:"Expense", month:true },
+  net:     { title:"Net This Month",     month:true },
+  debt:    { title:"Debt Outstanding",   people:"debts", color:"var(--brass)" },
+  lend:    { title:"Owed To You",        people:"lends", color:"var(--slate)" },
+  savings: { title:"Total Savings",      type:"Savings" }
+};
+function openCard(key) {
+  STATE.card = key;
+  STATE.ledgerNotesFilter = null;
+  goView("detail");
+}
+/* Reads YYYY-MM-DD, DD/MM/YYYY, "25 Dec 2026" or "25-Dec-2026". Returns "YYYY-MM". */
+function monthKey(value) {
+  var str = String(value || "").trim(), m;
+  if (/^\d{4}-\d{2}-\d{2}T/.test(str)) { var iso = new Date(str); return iso.getFullYear() + "-" + String(iso.getMonth()+1).padStart(2,"0"); }
+  if ((m = str.match(/^(\d{4})-(\d{1,2})/))) return m[1] + "-" + m[2].padStart(2,"0");
+  if ((m = str.match(/^\d{1,2}[\/.-](\d{1,2})[\/.-](\d{4})/))) return m[2] + "-" + m[1].padStart(2,"0");
+  if ((m = str.match(/^\d{1,2}[ -]([A-Za-z]{3})[A-Za-z]*[ ,-]+(\d{4})/))) {
+    var i = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(m[1].toLowerCase());
+    if (i >= 0) return m[2] + "-" + String(i+1).padStart(2,"0");
+  }
+  // "23-Dec": the sheet sends no year, so assume the current one
+  if ((m = str.match(/^\d{1,2}[ -]([A-Za-z]{3})[A-Za-z]*$/))) {
+    var n = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(m[1].toLowerCase());
+    if (n >= 0) return new Date().getFullYear() + "-" + String(n+1).padStart(2,"0");
+  }
+  var d = new Date(str);
+  return isNaN(d) ? "" : d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0");
+}
+function renderDetail() {
+  return '<div id="detailBody"><div class="empty">Loading\u2026</div></div>';
+}
+function loadDetail() {
+  var key = STATE.card, who = STATE.who, v = CARD_VIEWS[key];
+  var action = v.people ? "getOutstandingByPerson" : "getTransactions";
+  var qs = v.type ? "&type=" + encodeURIComponent(v.type) : "";
+  function body() {
+    // ignore a late reply if another card, screen or person is now showing
+    return (STATE.view === "detail" && STATE.card === key && STATE.who === who) ? document.getElementById("detailBody") : null;
+  }
+  fetch(API_URLS[who] + "?action=" + action + "&pin=" + encodeURIComponent(STATE.pin) + qs)
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      if (data.error) throw new Error(data.error);
+      var el = body();
+      if (!el) return;
+      if (v.people) {
+        el.innerHTML = '<div class="hint" style="margin:0 0 10px;">Tap a name to see their transactions</div>' +
+          '<div class="card">' + personListHtml(data[v.people], v.color) + '</div>';
+        return;
+      }
+      var list = data.transactions || [];
+      if (v.month) {
+        var now = todayISO().slice(0,7);
+        list = list.filter(function(t){ return monthKey(t.date) === now; });
+      }
+      el.innerHTML = '<div class="hint" style="margin:0 0 10px;">' + list.length + (list.length === 1 ? ' entry' : ' entries') +
+        (v.month ? ' this month' : '') +
+        (v.month || v.type ? ' \u00b7 total ' + fmt(list.reduce(function(sum,t){ return sum + Math.abs(Number(t.amount) || 0) * (key === "net" && t.amount < 0 ? -1 : 1); }, 0)) : '') + '</div>' + entriesHtml(list);
+    })
+    .catch(function(err){
+      var el = body();
+      if (el) el.innerHTML = '<div class="empty">Error: ' + err.message + '</div>';
+    });
+}
+
+function renderLedger() {
+  if (STATE.ledgerNotesFilter) {
+    return '<div class="type-pills" style="margin-bottom:12px;align-items:center;">' +
+      '<span style="font-size:13px;color:var(--inkSoft);">Showing:</span>' +
+      '<button type="button" class="pill active" style="background:var(--slate);">' + STATE.ledgerNotesFilter + '</button>' +
+      '<button type="button" class="pill" onclick="clearNotesFilter()">Clear \u2715</button>' +
+      '</div><div id="ledgerEntries"><div class="empty">Loading\u2026</div></div>';
+  }
+  var filter = STATE.ledgerFilter || "All";
+  var types = ["All"].concat(STATE.formData.types);
+  var chips = types.map(function(t){
+    var color = t === "All" ? "var(--green)" : (TYPE_COLORS[t] || "var(--green)");
+    var activeStyle = t === filter ? ('background:'+color+';color:#fff;border-color:transparent;') : '';
+    return '<button type="button" class="pill" style="padding:6px 12px;font-size:12px;'+activeStyle+'" onclick="setLedgerFilter(\''+t+'\')">'+t+'</button>';
+  }).join("");
+  return '<div class="type-pills" style="margin-bottom:12px;">'+chips+'</div><div id="ledgerEntries"><div class="empty">Loading\u2026</div></div>';
+}
+function setLedgerFilter(t) {
+  STATE.ledgerNotesFilter = null;
+  STATE.ledgerFilter = t;
+  render();
+}
+function clearNotesFilter() {
+  STATE.ledgerNotesFilter = null;
+  render();
+}
+function loadLedgerData(filter) {
+  var qs = "";
+  if (STATE.ledgerNotesFilter) {
+    qs = "&name=" + encodeURIComponent(STATE.ledgerNotesFilter);
+  } else if (filter && filter !== "All") {
+    qs = "&type=" + encodeURIComponent(filter);
+  }
+  fetch(API_URLS[STATE.who] + "?action=getTransactions&pin=" + encodeURIComponent(STATE.pin) + qs)
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      if (data.error) throw new Error(data.error);
+      var el = document.getElementById("ledgerEntries");
+      if (el) el.innerHTML = entriesHtml(data.transactions);
+    })
+    .catch(function(err){
+      var el = document.getElementById("ledgerEntries");
+      if (el) el.innerHTML = '<div class="empty">Error: ' + err.message + '</div>';
+    });
+}
+function goToLedgerFilter(type) {
+  STATE.ledgerNotesFilter = null;
+  STATE.ledgerFilter = type;
+  goView("ledger");
+}
+function goToLedgerFilterByPerson(name) {
+  STATE.ledgerNotesFilter = name;
+  goView("ledger");
+}
+function entriesHtml(list) {
+  if (!list || list.length === 0) return '<div class="empty">No entries yet.</div>';
+  return list.map(function(t){
+    var color = t.amount >= 0 ? "var(--green)" : "var(--red)";
+    var tags = [];
+    if (t.whoYouOwe) tags.push("owe: " + t.whoYouOwe);
+    if (t.whoOwesYou) tags.push("owes you: " + t.whoOwesYou);
+    var tagStr = tags.length ? (' \u00b7 ' + tags.join(' \u00b7 ')) : '';
+    return '<div class="entry">' +
+      '<span class="badge" style="background:'+(TYPE_COLORS[t.type]||'#999')+'"></span>' +
+      '<div class="desc"><div class="t">'+(t.description||t.type)+'</div>' +
+      '<div class="m">'+t.date+' \u00b7 '+t.time+' \u00b7 '+t.type+tagStr+'</div></div>' +
+      '<div class="amt" style="color:'+color+'">'+fmt(t.amount)+'<div class="bal">bal '+fmt(t.balance)+'</div></div>' +
+      '<button class="del" onclick="deleteRow('+t.row+')">\u2715</button>' +
+    '</div>';
+  }).join("");
+}
+function deleteRow(rowNumber) {
+  if (!confirm("Delete this transaction?")) return;
+  apiPost("deleteTransaction", { row: rowNumber }).then(function(data){
+    STATE.dashboard = data;
+    render();
+    showToast("Deleted");
+  }).catch(function(err){ showToast("Error: " + err.message); });
+}
+
+function renderReports() {
+  var d = STATE.dashboard;
+  var rows = [
+    ["Income", d.monthStats.income], ["Expense", d.monthStats.expense],
+    ["Transfer", d.monthStats.transfer], ["Lend", d.monthStats.lend],
+    ["Debt", d.monthStats.debt], ["Payment", d.monthStats.payment],
+    ["Returned", d.monthStats.returned], ["Savings", d.monthStats.savings]
+  ];
+  var breakdown = rows.map(function(r){
+    return '<div class="breakdown-row" style="cursor:pointer;" onclick="goToLedgerFilter(\''+r[0]+'\')"><span><span class="badge" style="background:'+(TYPE_COLORS[r[0]]||'#999')+'"></span>'+r[0]+'</span><span class="mono">'+fmt(r[1])+'</span></div>';
+  }).join("");
+  return '<div class="section-title" style="margin-top:0;">This Month by Type</div>' +
+    '<div style="font-size:12px;color:var(--inkSoft);margin:-6px 0 10px;">Tap a row to see every transaction of that type</div>' +
+    '<div class="card">'+breakdown+'</div>' +
+    '<div class="section-title">Projected Closing Balance</div>' +
+    '<div class="card"><div class="val mono" style="font-size:22px;">'+fmt(d.monthStats.closing)+'</div></div>' +
+    '<div class="section-title">Outstanding</div>' +
+    '<div class="stat-grid">' +
+      statCard("Debt", fmt(d.debtOutstanding), "var(--brass)") +
+      statCard("Lent Out", fmt(d.lendOutstanding), "var(--slate)") +
+    '</div>' +
+    '<div class="section-title">Who You Owe</div>' +
+    '<div style="font-size:12px;color:var(--inkSoft);margin:-6px 0 10px;">Tap a name to see their transactions, including any partial payments</div>' +
+    '<div class="card" id="debtByPerson"><div class="empty">Loading\u2026</div></div>' +
+    '<div class="section-title">Who Owes You</div>' +
+    '<div style="font-size:12px;color:var(--inkSoft);margin:-6px 0 10px;">Tap a name to see their transactions, including any partial returns</div>' +
+    '<div class="card" id="lendByPerson"><div class="empty">Loading\u2026</div></div>';
+}
+function loadOutstandingByPerson() {
+  fetch(API_URLS[STATE.who] + "?action=getOutstandingByPerson&pin=" + encodeURIComponent(STATE.pin))
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      if (data.error) throw new Error(data.error);
+      var debtEl = document.getElementById("debtByPerson");
+      var lendEl = document.getElementById("lendByPerson");
+      if (debtEl) debtEl.innerHTML = personListHtml(data.debts, "var(--brass)");
+      if (lendEl) lendEl.innerHTML = personListHtml(data.lends, "var(--slate)");
+    })
+    .catch(function(err){
+      var debtEl = document.getElementById("debtByPerson");
+      var lendEl = document.getElementById("lendByPerson");
+      if (debtEl) debtEl.innerHTML = '<div class="empty">Error: ' + err.message + '</div>';
+      if (lendEl) lendEl.innerHTML = '';
+    });
+}
+function personListHtml(list, color) {
+  if (!list || list.length === 0) return '<div class="empty">Nothing outstanding.</div>';
+  return list.map(function(p){
+    return '<div class="breakdown-row" style="cursor:pointer;" onclick="goToLedgerFilterByPerson(\''+p.name+'\')">' +
+      '<span>'+p.name+'</span><span class="mono" style="color:'+color+';">'+fmt(p.outstanding)+'</span></div>';
+  }).join("");
+}
+
+function renderMore() {
+  return '<div class="section-title" style="margin-top:0;">Opening Balance</div>' +
+    '<div class="card"><div class="field" style="margin-bottom:10px;"><input type="number" step="0.01" id="obInput" placeholder="Loading..."></div>' +
+    '<button class="submit-btn" id="obSave" style="padding:12px;">Update Opening Balance</button></div>' +
+    '<div class="section-title">About</div>' +
+    '<div class="card" style="font-size:13px;color:var(--inkSoft);">Cash Flow Tracker \u2014 writes directly to your Transactions sheet via an Apps Script API. Balance and monthly totals are calculated by the sheet\'s own formulas.</div>';
+}
+function wireMoreForm() {
+  apiGet("getOpeningBalance").then(function(data){
+    var el = document.getElementById("obInput");
+    if (el) el.value = data.value;
+  });
+  var btn = document.getElementById("obSave");
+  if (btn) btn.onclick = function(){
+    var val = document.getElementById("obInput").value;
+    btn.disabled = true;
+    apiPost("setOpeningBalance", { value: val }).then(function(data){
+      STATE.dashboard = data;
+      btn.disabled = false;
+      showToast("Opening balance updated");
+    }).catch(function(err){
+      btn.disabled = false;
+      showToast("Error: " + err.message);
+    });
+  };
+}
+
+function renderAdd() {
+  var types = STATE.formData.types;
+  var pills = types.map(function(t){
+    return '<button type="button" class="pill" data-type="'+t+'" id="pill-'+t+'">'+t+'</button>';
+  }).join("");
+  return '<div class="type-pills">'+pills+'</div>' +
+    '<div class="amount-box"><label>Amount (' + (CURRENCY_LABELS[STATE.who] || 'AED') + ')</label><input type="number" id="fAmount" min="0" step="0.01" placeholder="0.00"></div>' +
+    '<div class="row2">' +
+      '<div class="field"><label>Date</label><input type="date" id="fDate"></div>' +
+      '<div class="field"><label>Time</label><input type="time" id="fTime"></div>' +
+    '</div>' +
+    '<div class="field"><label>Description</label><input type="text" id="fDesc" placeholder="What was this for?"></div>' +
+    '<div class="field">' +
+      '<label>Who You Owe</label>' +
+      '<input type="text" id="fWhoYouOwe" list="whoYouOweList" placeholder="Blank = cash. Or a card/shop/person">' +
+      '<datalist id="whoYouOweList"></datalist>' +
+      '<div class="hint" id="whoYouOweHint" style="margin:6px 0 0;"></div>' +
+    '</div>' +
+    '<div class="field">' +
+      '<label>Who Owes You</label>' +
+      '<input type="text" id="fWhoOwesYou" list="whoOwesYouList" placeholder="Only if someone now owes you">' +
+      '<datalist id="whoOwesYouList"></datalist>' +
+      '<div class="hint" id="whoOwesYouHint" style="margin:6px 0 0;"></div>' +
+    '</div>' +
+    '<div class="hint" id="signHint"></div>' +
+    '<button class="submit-btn" id="submitBtn">Add Transaction</button>';
+}
+
+function wireAddForm() {
+  document.getElementById("fDate").value = todayISO();
+  document.getElementById("fTime").value = nowHM();
+  STATE.formData.types.forEach(function(t){
+    document.getElementById("pill-"+t).onclick = function(){ selectType(t); };
+  });
+  selectType(STATE.selectedType);
+  document.getElementById("submitBtn").onclick = submitTransaction;
+}
+
+function selectType(type) {
+  STATE.selectedType = type;
+  STATE.formData.types.forEach(function(t){
+    var el = document.getElementById("pill-"+t);
+    if (!el) return;
+    var isActive = t === type;
+    el.classList.toggle("active", isActive);
+    el.style.background = isActive ? TYPE_COLORS[t] : "";
+  });
+  var sign = NEG_TYPES.indexOf(type) !== -1 ? "\u2212 leaves your balance" : "+ adds to your balance";
+  document.getElementById("signHint").textContent = "Default effect: " + sign + " \u2014 unless \u201cWho You Owe\u201d is a credit account (then no cash moves, it's just a tab). Always enter a positive amount.";
+
+  var whoYouOweList = document.getElementById("whoYouOweList");
+  whoYouOweList.innerHTML = "";
+  (STATE.formData.creditAccounts || []).concat(STATE.formData.whoYouOweNames || []).forEach(function(n){
+    var o = document.createElement("option"); o.value = n; whoYouOweList.appendChild(o);
+  });
+  var whoOwesYouList = document.getElementById("whoOwesYouList");
+  whoOwesYouList.innerHTML = "";
+  (STATE.formData.whoOwesYouNames || []).forEach(function(n){
+    var o = document.createElement("option"); o.value = n; whoOwesYouList.appendChild(o);
+  });
+
+  var owedHint = document.getElementById("whoYouOweHint");
+  var owesHint = document.getElementById("whoOwesYouHint");
+  if (type === "Debt") {
+    owedHint.textContent = "A credit account (e.g. Card-1) \u2014 no cash received, just a tab. Or a person's name if they actually handed you cash.";
+    owesHint.textContent = "Fill this too if you're drawing this debt to fund a loan to someone else (e.g. Tabby \u2192 Rahman).";
+  } else if (type === "Expense") {
+    owedHint.textContent = "Leave blank if paid with cash. A credit account name (e.g. Tabby) if this goes on a tab.";
+    owesHint.textContent = "Not usually needed for a plain expense.";
+  } else if (type === "Lend") {
+    owedHint.textContent = "Leave blank if lending your own cash. A credit account name if you're fronting this loan on credit.";
+    owesHint.textContent = "The person receiving this loan \u2014 required so they show up under Who Owes You.";
+  } else if (type === "Payment") {
+    owedHint.textContent = "Who you're paying off \u2014 a credit account or a person.";
+    owesHint.textContent = "Not used for Payment.";
+  } else if (type === "Returned") {
+    owedHint.textContent = "Not used for Returned.";
+    owesHint.textContent = "The person paying you back.";
+  } else if (type === "Transfer") {
+    owedHint.textContent = "Leave blank for a normal cash transfer. A credit account name if this was charged rather than paid in cash.";
+    owesHint.textContent = "Not usually needed.";
+  } else {
+    owedHint.textContent = "Not usually needed for this type.";
+    owesHint.textContent = "Not usually needed for this type.";
+  }
+}
+
+function submitTransaction() {
+  var amount = parseFloat(document.getElementById("fAmount").value);
+  if (!amount || amount <= 0) { showToast("Enter a valid amount"); return; }
+  var payload = {
+    date: document.getElementById("fDate").value,
+    time: document.getElementById("fTime").value,
+    type: STATE.selectedType,
+    description: document.getElementById("fDesc").value,
+    amount: amount,
+    whoYouOwe: document.getElementById("fWhoYouOwe").value,
+    whoOwesYou: document.getElementById("fWhoOwesYou").value
+  };
+  var btn = document.getElementById("submitBtn");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>';
+  apiPost("addTransaction", { payload: payload })
+    .then(function(data){
+      STATE.dashboard = data;
+      showToast("Saved");
+      goView("ledger");
+    })
+    .catch(function(err){
+      btn.disabled = false;
+      btn.textContent = "Add Transaction";
+      showToast("Error: " + err.message);
+    });
+}
+</script>
+</body>
+</html>
